@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - experimental/ksu-susfs-legacy
+    tags:
+      - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   ARCH: arm64
@@ -73,3 +75,41 @@ jobs:
           name: Lineage-Ksu-ReSukiSU-gtowifi
           path: artifacts/
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: Lineage-Ksu-ReSukiSU-gtowifi
+          path: release-assets
+
+      - name: Validate release ZIPs
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          zips=(release-assets/*.zip)
+          test "${#zips[@]}" -gt 0
+          for zip_file in "${zips[@]}"; do
+            unzip -t "$zip_file"
+            unzip -Z1 "$zip_file" | grep -qx 'META-INF/com/google/android/update-binary'
+            unzip -Z1 "$zip_file" | grep -qx 'META-INF/com/google/android/updater-script'
+          done
+          sha256sum release-assets/* > release-assets/SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Lineage-Ksu ReSukiSU ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ReSukiSU legacy kernel build for Samsung Galaxy Tab A 8.0 (2019) Wi-Fi (SM-T290 / gtowifi).
+
+            This release is built from the official LineageOS 22.2 kernel source and includes the AnyKernel3 recovery package. Verify the device model and keep a known-good boot backup before testing.
+          files: release-assets/*
+          fail_on_unmatched_files: true
