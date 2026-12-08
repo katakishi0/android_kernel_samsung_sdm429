@@ -13,13 +13,13 @@ device.name2=SM-T290
 supported.versions=15
 '; }
 
-# The official gtowifi fstab names the non-A/B boot partition this way.
-BLOCK=/dev/block/bootdevice/by-name/boot;
+# Let AnyKernel3 resolve the boot block from the recovery environment. Some
+# gtowifi recoveries expose the Samsung by-name path differently.
+BLOCK=auto;
 IS_SLOT_DEVICE=0;
 RAMDISK_COMPRESSION=auto;
-# The installation guide requires vbmeta with verification disabled.
-# Keep any existing AVB flags unchanged; do not modify another partition.
-PATCH_VBMETA_FLAG=0;
+# Preserve the recovery's existing AVB handling for this device.
+PATCH_VBMETA_FLAG=auto;
 
 . tools/ak3-core.sh;
 

@@ -44,7 +44,7 @@ jobs:
       - name: Build AnyKernel3 package
         run: |
           rm -rf package
-          mkdir -p package
+          mkdir -p package/patch package/ramdisk
           cp -a packaging/AnyKernel3-gtowifi/. package/
           cp out/arch/arm64/boot/Image.gz-dtb package/Image.gz-dtb
           printf '%s\n' "${GITHUB_SHA}" > package/BUILD_COMMIT
