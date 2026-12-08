@@ -23,6 +23,6 @@ The Xiaomi SDM845 project `GuLingguang/xiaomi-sdm845-kernel-pro` was used as a r
 
 ## SUSFS plan
 
-The SUSFS `kernel-4.9` patch is being applied after the plain ReSukiSU baseline. Context differences in Samsung's 4.9.337 tree are resolved file by file. SUSFS remains disabled until the patched kernel compiles successfully and the resulting configuration is recorded.
+The SUSFS `kernel-4.9` patch is being applied after the plain ReSukiSU baseline. Context differences in Samsung's 4.9.337 tree are resolved file by file. The SUSFS kernel-4.9 patch was evaluated after the baseline build. Most VFS hunks apply, but the provider revision used here does not include the matching SUSFS core (`susfs_def.h` and its implementation), while the available `10_enable_susfs_for_ksu.patch` targets the older KernelSU source layout. The partial attempt is intentionally not committed. SUSFS therefore remains disabled in this branch rather than being published as a broken integration.
 
 This branch is experimental and has not been boot-tested or flashed on physical hardware.
