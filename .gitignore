@@ -1,6 +1,7 @@
 # Local kernel build outputs
 /out/
 /out-next/
+/out-susfs/
 
 # Local packaging and build logs
 /build-artifacts/

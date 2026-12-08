@@ -1,0 +1,75 @@
+name: Build ReSukiSU Legacy Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experimental/ksu-susfs-legacy
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  CLANG_VERSION: 18.1.3
+  RESUKISU_COMMIT: 54e7551e01bb131403aa8e600147fee40b2ee000
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out kernel source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache clang flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            libelf-dev libssl-dev lld llvm zip
+
+      - name: Build kernel
+        run: |
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          export CC=clang
+          export LLVM=1
+          export LLVM_IAS=1
+          export DTC_FLAGS=
+          make O=out lineageos_gtowifi_defconfig
+          make O=out -j"$(nproc)" Image.gz-dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb
+
+      - name: Build AnyKernel3 package
+        run: |
+          rm -rf package
+          mkdir -p package
+          cp -a packaging/AnyKernel3-gtowifi/. package/
+          cp out/arch/arm64/boot/Image.gz-dtb package/Image.gz-dtb
+          printf '%s\n' "${GITHUB_SHA}" > package/BUILD_COMMIT
+          (cd package && zip -r9 "../Lineage-Ksu-ReSukiSU-gtowifi-${GITHUB_SHA::12}.zip" .)
+
+      - name: Build ReSukiSU manager APK
+        continue-on-error: true
+        run: |
+          git clone --filter=blob:none https://github.com/ReSukiSU/ReSukiSU.git resukisu
+          cd resukisu
+          git checkout "${RESUKISU_COMMIT}"
+          if [ -x ./gradlew ]; then
+            ./gradlew --no-daemon :manager:app:assembleRelease
+          else
+            echo "ReSukiSU manager Gradle wrapper is not available in this revision"
+          fi
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          cp out/arch/arm64/boot/Image.gz-dtb artifacts/
+          cp Lineage-Ksu-ReSukiSU-gtowifi-*.zip artifacts/
+          find resukisu/manager -type f -name '*.apk' -exec cp {} artifacts/ \; 2>/dev/null || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lineage-Ksu-ReSukiSU-gtowifi
+          path: artifacts/
+          if-no-files-found: error
